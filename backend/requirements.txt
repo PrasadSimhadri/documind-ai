@@ -1,6 +1,8 @@
-
 fastapi
 uvicorn[standard]
 python-dotenv
 pytest
 httpx
+supabase
+pymupdf
+python-multipart
