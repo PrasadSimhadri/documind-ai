@@ -1,12 +1,9 @@
 import re
 from uuid import uuid4
-
 from pathlib import Path
-
 from fastapi import APIRouter, UploadFile, File, HTTPException
-
+from app.embeddings import embed_texts, vector_to_pgvector
 from app.database import get_supabase_client
-
 from app.pdf_processing import extract_pdf_pages, chunk_pdf_pages
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
@@ -52,6 +49,15 @@ async def upload_document(file: UploadFile = File(...)):
 
     # 5. Generate chunks
     chunks = chunk_pdf_pages(pages)
+
+    # Generate one embedding for each text chunk.
+    embedding_vectors = embed_texts(
+        [chunk["content"] for chunk in chunks], task_type="RETRIEVAL_DOCUMENT"
+    )
+
+    # Attach the corresponding embedding to each chunk.
+    for chunk, embedding in zip(chunks, embedding_vectors):
+        chunk["embedding"] = vector_to_pgvector(embedding)
 
     if not chunks:
         raise HTTPException(status_code=400, detail="No readable text found in PDF")
@@ -108,6 +114,7 @@ async def upload_document(file: UploadFile = File(...)):
                     "chunk_index": chunk["chunk_index"],
                     "page_number": chunk["page_number"],
                     "content": chunk["content"],
+                    "embedding": chunk["embedding"],
                 }
             )
 
