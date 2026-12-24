@@ -1,63 +1,43 @@
+# DocuMind – AI-Powered Document Q&A
 
-# DocuMind
+DocuMind is an AI-powered document question-answering
+application built using Retrieval-Augmented Generation (RAG).
 
-AI-Powered Document Intelligence Platform using
-Retrieval-Augmented Generation (RAG).
+Users can upload PDF documents and ask questions.
+The application retrieves relevant sections and generates
+answers grounded in the uploaded content.
 
-## Project Overview
+## Features
 
-DocuMind is a full-stack application designed to help
-users upload documents, search their content, and
-eventually ask contextual questions using AI.
+- PDF document upload
+- Text extraction using PyMuPDF
+- Intelligent text chunking
+- Gemini-powered embeddings
+- Semantic search using PostgreSQL and pgvector
+- Context-aware answer generation
+- Source references with page numbers
+- Responsive React interface
 
-## Technology Stack
+## Architecture
 
-### Frontend
-- React
-- Vite
-- JavaScript
-- CSS
+React + Vite -> FastAPI Backend -> PDF Processing -> Gemini Embeddings -> Supabase PostgreSQL + pgvector -> Semantic Retrieval -> Gemini Answer Generation
 
-### Backend
-- Python
-- FastAPI
-- Uvicorn
-- Pytest
+## Tech Stack
 
-### Planned AI Infrastructure
-- Gemini API
-- PostgreSQL
-- Supabase
-- pgvector
+Frontend: React, Vite, CSS
+Backend: Python, FastAPI
+Database: Supabase PostgreSQL
+Vector Search: pgvector
+AI: Google Gemini
+PDF Processing: PyMuPDF
+Deployment: Vercel, Render
 
-## Current Progress
+## Deployment
 
-- [x] Project structure
-- [x] FastAPI backend
-- [x] Health-check API
-- [x] React frontend
-- [x] Frontend-backend communication
-- [x] Initial automated tests
+Frontend: https://documind-ai-sigma-orpin.vercel.app/
 
-## Run Locally
+## Future Improvements
 
-### Backend
-
-```bash
-cd backend
-python -m venv venv
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
-
-### Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-## Project Status
-
-Day 1 - Foundation completed.
+- Rate limiting and usage quotas
+- OCR for scanned PDFs
+- Support for multiple document formats
