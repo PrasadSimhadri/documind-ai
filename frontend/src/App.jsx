@@ -1,114 +1,220 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { uploadDocument, askQuestion } from "./services/api";
 import "./App.css";
 
 function App() {
-  const [backendStatus, setBackendStatus] = useState("Checking...");
-  const [apiMessage, setApiMessage] = useState("");
+  const [file, setFile] = useState(null);
+  const [document, setDocument] = useState(null);
+  const [uploading, setUploading] = useState(false);
 
-  useEffect(() => {
-    async function checkBackend() {
-      try {
-        const response = await fetch("http://localhost:8000/health");
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState(null);
+  const [asking, setAsking] = useState(false);
 
-        if (!response.ok) {
-          throw new Error("Backend request failed");
-        }
+  const [error, setError] = useState("");
 
-        const data = await response.json();
+  async function handleUpload(event) {
+    event.preventDefault();
 
-        setBackendStatus(data.status);
-        setApiMessage(data.application);
-      } catch (error) {
-        setBackendStatus("Unavailable");
-        setApiMessage("Could not connect to backend");
-      }
+    if (!file) {
+      setError("Please select a PDF first.");
+      return;
     }
 
-    checkBackend();
-  }, []);
+    setUploading(true);
+    setError("");
+    setDocument(null);
+    setAnswer(null);
+
+    try {
+      const result = await uploadDocument(file);
+
+      console.log("Upload response:", result);
+
+      setDocument(result.document);
+      setQuestion("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleAsk(event) {
+    event.preventDefault();
+
+    if (!document) {
+      setError("Upload a document first.");
+      return;
+    }
+
+    if (!question.trim()) {
+      setError("Enter a question.");
+      return;
+    }
+
+    setAsking(true);
+    setError("");
+    setAnswer(null);
+
+    try {
+      const documentId = document.id;
+
+      const result = await askQuestion(
+        documentId,
+        question.trim(),
+        5
+      );
+
+      setAnswer(result);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAsking(false);
+    }
+  }
 
   return (
     <div className="app">
-      <aside className="sidebar">
-        <h2>DocuMind.</h2>
-        <p className="sidebar-label">WORKSPACE</p>
-
-        <nav>
-          <div className="nav-item active">Dashboard</div>
-          <div className="nav-item">My Documents</div>
-          <div className="nav-item">AI Assistant</div>
-          <div className="nav-item">Settings</div>
-        </nav>
-
-        <div className="sidebar-footer">
-          AI-powered document intelligence
+      <header className="header">
+        <div className="brand">
+          <span className="brand-icon">D</span>
+          <h1>DocuMind</h1>
         </div>
-      </aside>
 
-      <main className="main-content">
-        <header className="topbar">
-          <span>Workspace / Dashboard</span>
-          <span className="user-avatar">U</span>
-        </header>
+        <p>AI-powered document intelligence</p>
+      </header>
 
-        <section className="welcome">
-          <p className="eyebrow">YOUR KNOWLEDGE WORKSPACE</p>
-          <h1>Welcome to DocuMind.</h1>
+      <main className="container">
+        <section className="hero">
+          <h2>Understand your documents.</h2>
           <p>
-            Your documents, your knowledge, all in one place.
+            Upload a PDF and ask questions.
+            Get answers grounded in your document.
           </p>
         </section>
 
-        <section className="status-card">
-          <div>
-            <h3>Backend Connection</h3>
-            <p>FastAPI server health check</p>
-          </div>
+        <section className="panel">
+          <h3>Upload your document</h3>
 
-          <div className="status">
-            <span className={
-              backendStatus === "healthy"
-                ? "status-dot online"
-                : "status-dot offline"
-            }></span>
+          <form onSubmit={handleUpload}>
+            <label className="upload-area">
+              <span className="upload-icon">↑</span>
 
-            {backendStatus}
-          </div>
+              <strong>
+                {file ? file.name : "Choose a PDF document"}
+              </strong>
+
+              <span>PDF files only · Maximum 10 MB</span>
+
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={(event) => {
+                  setFile(event.target.files[0] || null);
+                  setError("");
+                }}
+              />
+            </label>
+
+            <button
+              type="submit"
+              disabled={!file || uploading}
+            >
+              {uploading ? "Processing PDF..." : "Upload PDF"}
+            </button>
+          </form>
         </section>
 
-        <section className="dashboard-grid">
-          <div className="info-card">
-            <h3>My Documents</h3>
-            <p className="number">0</p>
-            <p>Uploaded documents</p>
-          </div>
+        {document && (
+          <section className="panel document-panel">
+            <h3>Uploaded document</h3>
 
-          <div className="info-card">
-            <h3>AI Conversations</h3>
-            <p className="number">0</p>
-            <p>Questions answered</p>
-          </div>
+            <div className="document-info">
+              <span className="pdf-icon">PDF</span>
 
-          <div className="info-card">
-            <h3>System Status</h3>
-            <p className="number">
-              {backendStatus === "healthy" ? "Online" : "Offline"}
+              <div>
+                <strong>{document.filename}</strong>
+                <p>
+                  {document.page_count ?? "—"} pages ·{" "}
+                  {document.chunk_count ?? "—"} chunks
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {document && (
+          <section className="panel">
+            <h3>Ask your document</h3>
+
+            <form onSubmit={handleAsk}>
+              <textarea
+                value={question}
+                onChange={(event) =>
+                  setQuestion(event.target.value)
+                }
+                placeholder="Example: What are the eight planets in this document?"
+                rows="3"
+              />
+
+              <button
+                type="submit"
+                disabled={!question.trim() || asking}
+              >
+                {asking ? "Generating answer..." : "Ask question"}
+              </button>
+            </form>
+          </section>
+        )}
+
+        {error && (
+          <div className="error-message">
+            {error}
+          </div>
+        )}
+
+        {answer && (
+          <section className="panel answer-panel">
+            <h3>Answer</h3>
+
+            <p className="answer-text">
+              {answer.answer}
             </p>
-            <p>{apiMessage}</p>
-          </div>
-        </section>
 
-        <section className="empty-state">
-          <div className="empty-icon">PDF</div>
-          <h2>Your knowledge starts here.</h2>
-          <p>
-            Upload your first document to start building
-            your personal knowledge library.
-          </p>
-          <button disabled>Upload documents — Coming soon</button>
-        </section>
+            <div className="sources">
+              <h4>Sources from your document</h4>
+
+              {answer.sources?.length > 0 ? (
+                answer.sources.map((source) => (
+                  <div
+                    className="source-item"
+                    key={source.chunk_id}
+                  >
+                    <strong>
+                      Page {source.page_number}
+                    </strong>
+
+                    <p>{source.content_preview}</p>
+
+                    <small>
+                      Similarity:{" "}
+                      {Number(source.similarity).toFixed(3)}
+                    </small>
+                  </div>
+                ))
+              ) : (
+                <p>No source chunks were returned.</p>
+              )}
+            </div>
+          </section>
+        )}
       </main>
+
+      <footer>
+        DocuMind · AI-powered document Q&A
+      </footer>
     </div>
   );
 }
