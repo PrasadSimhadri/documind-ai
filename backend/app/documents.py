@@ -5,6 +5,8 @@ from fastapi import APIRouter, UploadFile, File, HTTPException
 from app.embeddings import embed_texts, vector_to_pgvector
 from app.database import get_supabase_client
 from app.pdf_processing import extract_pdf_pages, chunk_pdf_pages
+from fastapi import Depends
+# from app.auth import get_current_user
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -89,7 +91,8 @@ async def upload_document(file: UploadFile = File(...)):
 
         # 8. Insert document metadata
         document_record = {
-            "id": document_id,
+            "document_id": document_id,
+            # "user_id": str(current_user.id),
             "filename": safe_filename,
             "storage_path": storage_path,
             "content_type": "application/pdf",
@@ -140,16 +143,18 @@ async def upload_document(file: UploadFile = File(...)):
 
         except Exception:
             pass
-
+        
+        import traceback
+        traceback.print_exc()
         raise HTTPException(
-            status_code=500, detail="Document could not be saved. Please try again."
+            status_code=500, detail="Document could not be saved. Please try again.{str(exc)}"
         )
 
     # 11. Return successful response
     return {
         "message": "Document uploaded successfully",
         "document": {
-            "id": document_id,
+            "document_id": document_id,
             "filename": safe_filename,
             "page_count": len(pages),
             "chunk_count": len(chunks),

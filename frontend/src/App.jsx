@@ -1,6 +1,7 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { uploadDocument, askQuestion } from "./services/api";
+// import { supabase } from "./lib/supabase";
+// import Auth from "./components/Auth";
 import "./App.css";
 
 function App() {
@@ -13,6 +14,7 @@ function App() {
   const [asking, setAsking] = useState(false);
 
   const [error, setError] = useState("");
+
 
   async function handleUpload(event) {
     event.preventDefault();
@@ -30,10 +32,20 @@ function App() {
     try {
       const result = await uploadDocument(file);
 
+      // Inspect the exact backend response.
       console.log("Upload response:", result);
 
-      setDocument(result.document);
-      setQuestion("");
+      const uploadedDocument = result.document;
+
+      if (!uploadedDocument?.document_id) {
+        throw new Error(
+          "Upload succeeded, but the document ID is missing."
+        );
+      }
+
+      setDocument(uploadedDocument);
+
+      setFile(null);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -44,8 +56,8 @@ function App() {
   async function handleAsk(event) {
     event.preventDefault();
 
-    if (!document) {
-      setError("Upload a document first.");
+    if (!document?.document_id) {
+      setError("Please upload a PDF before asking a question.");
       return;
     }
 
@@ -59,13 +71,13 @@ function App() {
     setAnswer(null);
 
     try {
-      const documentId = document.id;
-
       const result = await askQuestion(
-        documentId,
+        document.document_id,
         question.trim(),
         5
       );
+
+      console.log("Question response:", result);
 
       setAnswer(result);
     } catch (err) {
@@ -84,6 +96,24 @@ function App() {
         </div>
 
         <p>AI-powered document intelligence</p>
+        {/* <div className="header-actions">
+          <span className="user-email">
+            {session.user.email}
+          </span>
+
+          <button
+            className="signout-button"
+            onClick={async () => {
+              const { error } = await supabase.auth.signOut();
+
+              if (error) {
+                console.error("Logout failed:", error.message);
+              }
+            }}
+          >
+            Sign out
+          </button>
+        </div> */}
       </header>
 
       <main className="container">
@@ -218,5 +248,57 @@ function App() {
     </div>
   );
 }
+
+// function App() {
+//   const [session, setSession] = useState(null);
+//   const [checkingSession, setCheckingSession] = useState(true);
+
+//   useEffect(() => {
+//     let mounted = true;
+
+//     async function loadSession() {
+//       const { data, error } = await supabase.auth.getSession();
+
+//       if (mounted) {
+//         if (error) {
+//           console.error(error.message);
+//         }
+
+//         setSession(data.session);
+//         setCheckingSession(false);
+//       }
+//     }
+
+//     loadSession();
+
+//     const {
+//       data: { subscription },
+//     } = supabase.auth.onAuthStateChange(
+//       (_event, newSession) => {
+//         setSession(newSession);
+//         setCheckingSession(false);
+//       }
+//     );
+
+//     return () => {
+//       mounted = false;
+//       subscription.unsubscribe();
+//     };
+//   }, []);
+
+//   if (checkingSession) {
+//     return (
+//       <div className="loading-screen">
+//         <p>Opening your workspace...</p>
+//       </div>
+//     );
+//   }
+
+//   if (!session) {
+//     return <Auth />;
+//   }
+
+//   return <Dashboard session={session} />;
+// }
 
 export default App;

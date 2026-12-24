@@ -2,7 +2,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-
+from fastapi import Depends
+# from app.auth import get_current_user
 from app.database import get_supabase_client
 from app.embeddings import embed_texts, vector_to_pgvector
 from app.llm import generate_document_answer
@@ -17,7 +18,8 @@ class QuestionRequest(BaseModel):
 
 
 @router.post("/{document_id}/ask")
-def ask_document(document_id: UUID, request: QuestionRequest):
+def ask_document(
+    document_id: UUID, request: QuestionRequest):
 
     try:
         supabase = get_supabase_client()
@@ -25,8 +27,9 @@ def ask_document(document_id: UUID, request: QuestionRequest):
         # STEP 1: Verify that the document exists.
         document_result = (
             supabase.table("documents")
-            .select("id, filename")
-            .eq("id", str(document_id))
+            .select("document_id, filename")
+            .eq("document_id", str(document_id))
+            # .eq("user_id", str(current_user.id))
             .limit(1)
             .execute()
         )
